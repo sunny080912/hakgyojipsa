@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>대입 내비게이터 | 경쟁률 분석</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-page="competition">
+
+<div class="disclaimer-banner">⚠ 본 서비스의 경쟁률·등급컷·선호도·일정 수치는 데모용 예시 데이터입니다. 실제 지원 전 각 대학 입학처 공식 자료를 확인하세요.</div>
+
+<header class="site-header">
+  <div class="nav-container">
+    <a href="../index.html" class="brand">
+      <span class="brand-mark">대</span>
+      <span class="brand-text">대입 내비게이터</span>
+      <span class="brand-year-tag">2027학년도</span>
+    </a>
+    <nav class="nav-menu" id="navMenu">
+      <a class="nav-link" data-page="dashboard" href="../index.html">대시보드</a>
+      <a class="nav-link" data-page="schools" href="schools.html">추천학교</a>
+      <a class="nav-link" data-page="competition" href="competition.html">경쟁률 분석</a>
+      <a class="nav-link" data-page="preference" href="preference.html">학과 선호도</a>
+      <a class="nav-link" data-page="calendar" href="calendar.html">입시일정</a>
+      <a class="nav-link" data-page="notes" href="notes.html">학교정보·주의사항</a>
+    </nav>
+    <button class="nav-toggle" id="navToggle" aria-label="메뉴 열기">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="filter-bar">
+  <div class="filter-bar-inner">
+    <div class="filter-group">
+      <span class="filter-label">계열</span>
+      <div class="track-toggle">
+        <button data-track-btn="이과" type="button">이과</button>
+        <button data-track-btn="문과" type="button">문과</button>
+      </div>
+    </div>
+    <div class="filter-group">
+      <span class="filter-label">내 등급</span>
+      <select class="grade-select" id="gradeSelect"></select>
+    </div>
+    <div class="filter-group school-search">
+      <span class="filter-label">학교 검색</span>
+      <input type="text" id="schoolSearchInput" class="grade-select" placeholder="학교명 입력 (예: 서울대)" autocomplete="off">
+      <div id="schoolSearchResults" class="search-dropdown" hidden></div>
+    </div>
+  </div>
+</div>
+
+<main class="page-wrap">
+  <div class="page-head">
+    <h1 class="page-title">최근 3개년 경쟁률 분석</h1>
+    <p class="section-sub"><span id="currentGradeLabel">이과 · 3등급</span> 기준, 최근 3개년(2024~2026학년도) 수시 경쟁률 추이를 비교해 보세요.</p>
+  </div>
+
+  <section class="block card chart-card">
+    <h3 class="card-title">학과별 경쟁률 추이 비교</h3>
+    <p class="text-small text-muted" id="compareLimitNote"></p>
+    <div class="chart-canvas-wrap"><canvas id="competitionChart"></canvas></div>
+    <div class="legend-row" id="competitionLegend"></div>
+    <div id="deptCheckList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-top:6px;"></div>
+  </section>
+
+  <section class="block">
+    <div class="section-title">전체 학과 경쟁률 표</div>
+    <p class="section-sub">현재 계열의 모든 학과 경쟁률을 예상 등급컷 순으로 정렬했어요.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>학교</th>
+            <th>학과</th>
+            <th>예상 등급컷</th>
+            <th>2024</th>
+            <th>2025</th>
+            <th>2026</th>
+            <th>내 등급 기준</th>
+          </tr>
+        </thead>
+        <tbody id="competitionTableBody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  대입 내비게이터 · 본 페이지의 모든 수치는 학습용 예시 데이터입니다. 실제 원서 접수 전 대학별 모집요강을 반드시 확인하세요.
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.1/chart.umd.min.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/util.js"></script>
+<script src="../js/charts.js"></script>
+<script src="../js/nav.js"></script>
+<script src="../js/competition.js"></script>
+<script>
+  document.getElementById("gradeSelect").innerHTML = gradeOptionsHTML(getSavedFilter().grade);
+</script>
+</body>
+</html>
