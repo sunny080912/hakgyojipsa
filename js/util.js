@@ -46,6 +46,12 @@ function schoolBadgeHTML(schoolId, size = "") {
   const sizeClass = size ? ` ${size}` : "";
   // 알려진 확장자를 먼저 시도해 불필요한 404 요청을 줄이고, 나머지 확장자를 안전망으로 이어서 시도한다.
   const knownExt = LOGO_FILE_EXT[schoolId];
+  // 로고 파일이 없는 학교는 이미지 요청 없이 바로 약칭 배지로 표시(불필요한 404 방지)
+  if (!knownExt) {
+    return `<span class="school-badge is-fallback${sizeClass}" style="--badge-color:${color}">
+      <span class="badge-initial">${school.short.slice(0, 2)}</span>
+    </span>`;
+  }
   const extList = knownExt ? [knownExt, ...LOGO_EXT_CHAIN.filter((e) => e !== knownExt)] : LOGO_EXT_CHAIN;
   return `<span class="school-badge${sizeClass}" style="--badge-color:${color}">
       <img src="${ASSET_BASE}assets/logos/${schoolId}.${extList[0]}" data-school-id="${schoolId}" data-ext-list="${extList.join(",")}" data-try-index="0" alt="${school.name} 로고" loading="lazy" onerror="handleLogoError(this)">
@@ -169,6 +175,7 @@ function eventTagClass(e) {
 // 일정 값이 계열/전형별로 날짜가 달라 객체({구분: "MM.DD"})로 쪼개진 경우와
 // 단일 문자열("MM.DD" 또는 "MM.DD ~ MM.DD")인 경우를 모두 사람이 읽기 좋은 문자열로 변환
 function formatScheduleValue(value) {
+  if (!value) return "확인 필요";
   if (value && typeof value === "object") {
     return Object.entries(value)
       .map(([subLabel, subValue]) => `${subLabel} ${formatDateLabel(subValue)}`)
@@ -182,14 +189,16 @@ function buildEventList() {
   SCHOOLS.forEach((school) => {
     Object.entries(school.일정).forEach(([key, value]) => {
       const meta = EVENT_LABELS[key];
-      if (!meta) return;
+      if (!meta || !value) return; // 일정이 확인되지 않은(비어 있는) 항목은 건너뜀
       // 계열/전형별로 날짜가 갈리는 경우(예: 인문/자연, 창의형/일반형) 각각 별도 이벤트로 분리
       const entries = value && typeof value === "object" ? Object.entries(value) : [[null, value]];
       entries.forEach(([subLabel, subValue]) => {
+        if (!subValue) return;
         events.push({
           schoolId: school.id,
           key,
           label: subLabel ? `${meta.label} (${subLabel})` : meta.label,
+          sub: subLabel || "",
           cls: meta.cls,
           rangeStr: subValue,
           date: firstDateInRange(subValue),
@@ -207,4 +216,35 @@ function gradeOptionsHTML(selected) {
     html += `<option value="${g}" ${g === selected ? "selected" : ""}>${g}등급</option>`;
   }
   return html;
+}
+
+
+/* ---------- 일정 표(테이블) 공통 헬퍼 ---------- */
+// 일정 값의 마지막 날짜(기간이면 종료일)로 지났는지 판단
+function lastDateInRange(rangeStr) {
+  const parts = rangeStr.split("~");
+  return parseAcademicDate(parts[parts.length - 1]);
+}
+
+function scheduleStatus(rangeStr) {
+  if (!rangeStr) return { label: "확인 필요", state: "unknown" };
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const start = firstDateInRange(rangeStr);
+  const end = lastDateInRange(rangeStr);
+  if (end < today) return { label: "종료", state: "past" };
+  if (start <= today) return { label: "진행 중", state: "today" };
+  return { label: ddayInfo(start).label, state: "upcoming" };
+}
+
+// 표 셀용: 단일 값은 "MM.DD ~ MM.DD", 구분별 값은 줄바꿈으로 나열. 지난 일정은 흐리게 표시
+function scheduleTableCellHTML(value, emptyText = "확인 필요") {
+  if (!value) return `<span class="sched-empty">${emptyText}</span>`;
+  const entries = typeof value === "object" ? Object.entries(value) : [[null, value]];
+  return entries
+    .map(([sub, v]) => {
+      const st = scheduleStatus(v).state;
+      return `<span class="sched-item${st === "past" ? " is-past" : ""}">${sub ? `<span class="sched-sub">${sub}</span> ` : ""}${v}</span>`;
+    })
+    .join("");
 }

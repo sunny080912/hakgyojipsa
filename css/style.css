@@ -652,3 +652,162 @@ tbody tr:last-child td { border-bottom: none; }
   :root { --header-h: 56px; }
   .brand span.brand-text { display: none; }
 }
+
+
+/* ---------- 일정 표 ---------- */
+.sched-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 12px; }
+.sched-check { display: inline-flex; align-items: center; gap: 4px; font-size: var(--font-small); }
+.sched-overview-wrap { max-height: 640px; overflow: auto; }
+.sched-overview { min-width: 720px; }
+.sched-overview thead th { position: sticky; top: 0; z-index: 2; }
+.sched-overview tbody th { position: sticky; left: 0; z-index: 1; background: var(--color-bg); text-align: left; white-space: nowrap; vertical-align: top; }
+.sched-overview td { white-space: nowrap; vertical-align: top; }
+.sched-school { color: inherit; font-weight: 700; text-decoration: none; }
+.sched-school:hover { text-decoration: underline; }
+.sched-item { display: block; }
+.sched-item + .sched-item { margin-top: 2px; }
+.sched-sub { color: var(--color-muted); font-size: var(--font-tiny); }
+.is-past, .sched-item.is-past { color: var(--color-muted); }
+.sched-empty { color: var(--color-muted); }
+.sched-table { min-width: 0; }
+.sched-table th, .sched-table td { padding: 8px 10px; }
+.sched-table tbody th { text-align: left; vertical-align: top; width: 34%; word-break: keep-all; }
+.sched-table td { white-space: nowrap; }
+.sched-table td:last-child { text-align: right; width: 1%; }
+.sched-status { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: var(--font-tiny); font-weight: 700; white-space: nowrap; background: var(--color-border); }
+.sched-status.upcoming { background: var(--color-text, #1a1a1a); color: #fff; }
+.sched-status.today { background: var(--color-critical-bg); color: var(--color-critical); }
+
+/* 학교 상세보기 모드 */
+.detail-mode .page-head, .detail-mode #cautionSection, .detail-mode .list-only { display: none; }
+.detail-mode .accordion-item { border-width: 0; box-shadow: none; }
+.detail-mode .accordion-header { cursor: default; padding-left: 0; padding-right: 0; }
+.detail-mode .accordion-header .school-name { font-size: var(--font-h2, 1.4rem); }
+.detail-mode .accordion-chevron { display: none; }
+.detail-mode .accordion-body { padding-left: 0; padding-right: 0; }
+.focus-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 12px 14px; margin-bottom: 12px; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); font-size: var(--font-small); scroll-margin-top: 80px; }
+.focus-bar[hidden] { display: none; }
+
+/* ---------- 학교 상세: MD 원문 영역 ---------- */
+.md-content { font-size: var(--font-small); line-height: 1.6; }
+.md-content p { margin: 0 0 8px; }
+.md-content ul, .md-content ol { margin: 0 0 8px; padding-left: 18px; list-style: disc; }
+.md-content ol { list-style: decimal; }
+.md-content li + li { margin-top: 2px; }
+.md-content h4 { font-size: var(--font-small); margin: 14px 0 6px; }
+.md-content a { word-break: break-all; }
+.md-content .md-table { margin: 6px 0 10px; }
+.md-content .md-table table { min-width: 560px; }
+.md-content .md-table td, .md-content .md-table th { white-space: normal; vertical-align: top; word-break: keep-all; }
+.md-content > :last-child { margin-bottom: 0; }
+.md-slot:empty { display: none; }
+.md-slot[data-sec="0"] { margin-top: 12px; }
+.md-note { color: var(--color-text-secondary); padding: 10px 12px; margin-bottom: 8px; border-radius: var(--radius); background: var(--color-surface); }
+.md-sub-title { font-size: var(--font-tiny); font-weight: 700; color: var(--color-muted); margin: 14px 0 6px; }
+
+/* 모바일: MD 표를 행 단위 카드로 표시 */
+@media (max-width: 640px) {
+  .md-content .md-table { border: 0; overflow: visible; }
+  .md-content .md-table table { min-width: 0; }
+  .md-content .md-table thead { display: none; }
+  .md-content .md-table tbody tr { display: block; border: 1px solid var(--color-border); border-radius: var(--radius); padding: 8px 12px; margin-bottom: 8px; }
+  .md-content .md-table tbody td { display: grid; grid-template-columns: 92px 1fr; gap: 8px; padding: 4px 0; border: 0; }
+  .md-content .md-table tbody td::before { content: attr(data-label); color: var(--color-muted); font-size: var(--font-tiny); font-weight: 700; }
+  .md-content .md-table tbody td:empty { display: none; }
+}
+
+/* ---------- 내 수시 6장 플래너 ---------- */
+.plan-card { padding: 18px; }
+.plan-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.plan-count { font-size: var(--font-small); white-space: nowrap; }
+.plan-count b { font-size: 1.4em; }
+.plan-alert { padding: 10px 12px; border-radius: var(--radius); font-size: var(--font-small); margin-bottom: 10px; }
+.plan-alert ul { margin: 6px 0; padding-left: 18px; list-style: disc; }
+.plan-alert p { margin: 0; }
+.plan-alert.is-conflict { background: var(--color-critical-bg); color: var(--color-critical); }
+.plan-alert.is-conflict b { color: inherit; }
+.plan-alert.is-ok { background: var(--color-good-bg); color: var(--color-good); }
+.plan-alert.is-travel { background: var(--color-surface-strong); }
+.plan-slots { display: grid; gap: 8px; }
+.plan-slot { display: grid; grid-template-columns: 32px 1fr; gap: 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-bg); }
+.plan-slot.is-empty { border-style: dashed; align-items: center; }
+.plan-slot.is-conflict { border-color: var(--color-critical); }
+.plan-no { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--color-surface-strong); font-weight: 700; font-size: var(--font-tiny); }
+.plan-slot.is-empty .plan-no { background: transparent; border: 1px dashed var(--color-border); color: var(--color-muted); }
+.plan-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.plan-row .plan-school { min-width: 150px; }
+.plan-row .plan-exam { flex: 1; min-width: 180px; }
+.plan-slot.is-empty .plan-school { max-width: 260px; }
+.plan-chip { padding: 2px 10px; border-radius: 999px; font-size: var(--font-tiny); font-weight: 700; white-space: nowrap; }
+.plan-ok { background: var(--color-good-bg); color: var(--color-good); }
+.plan-conflict { background: var(--color-critical); color: #fff; }
+.plan-travel { background: var(--color-surface-strong); }
+.plan-check { background: var(--color-surface-strong); color: var(--color-muted); }
+.plan-remove { border: 0; background: transparent; cursor: pointer; color: var(--color-muted); font-size: 14px; padding: 4px 6px; }
+.plan-remove:hover { color: var(--color-text); }
+.plan-meta { font-size: var(--font-tiny); color: var(--color-muted); margin-top: 6px; }
+.plan-meta a { color: inherit; text-decoration: underline; }
+.plan-note { font-size: var(--font-tiny); color: var(--color-critical); margin-top: 4px; }
+.plan-slot.is-travel .plan-note, .plan-slot.is-check .plan-note, .plan-slot.is-pending .plan-note { color: var(--color-text-secondary); }
+.plan-special { margin-top: 12px; font-size: var(--font-small); }
+.plan-special summary { cursor: pointer; font-weight: 700; margin-bottom: 8px; }
+.plan-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; color: var(--color-muted); }
+.track-toggle button:disabled { opacity: .4; cursor: not-allowed; }
+.cal-dot.mine { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+.cal-cell.has-conflict { border-color: var(--color-critical); background: var(--color-critical-bg); }
+.event-tag.mine { background: var(--color-primary); color: #fff; }
+.plan-legend-mine { background: #1a1a1a; border-radius: 50%; outline: 2px solid #1a1a1a; outline-offset: 1px; }
+.plan-legend-conflict { background: var(--color-critical-bg); border: 1px solid var(--color-critical); }
+@media (max-width: 640px) {
+  .plan-head { flex-direction: column; }
+  .plan-row .plan-school, .plan-row .plan-exam { min-width: 0; width: 100%; flex: 1 1 100%; }
+}
+
+/* 플래너 학교 검색 */
+.plan-search { position: relative; flex: 0 1 260px; min-width: 200px; }
+.plan-search-input { width: 100%; }
+.plan-search-results { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 20; max-height: 320px; overflow: auto; background: var(--color-bg); border: 1px solid var(--color-border); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(0,0,0,.08); padding: 4px; min-width: 240px; }
+.plan-result { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 0; background: transparent; padding: 8px; border-radius: 8px; cursor: pointer; font-size: var(--font-small); color: inherit; }
+.plan-result.is-active, .plan-result:hover { background: var(--color-surface); }
+.plan-result-meta { color: var(--color-muted); font-size: var(--font-tiny); }
+.plan-result-empty { padding: 8px; font-size: var(--font-tiny); color: var(--color-muted); }
+.plan-school-name { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--color-border); background: var(--color-surface); border-radius: var(--radius); padding: 7px 12px; font-weight: 700; font-size: var(--font-small); cursor: pointer; color: inherit; min-width: 150px; justify-content: space-between; }
+.plan-school-name:hover { border-color: var(--color-primary); }
+.plan-change { font-size: var(--font-tiny); font-weight: 400; color: var(--color-muted); }
+@media (max-width: 640px) {
+  .plan-search, .plan-school-name { flex: 1 1 100%; width: 100%; }
+}
+.plan-slot.is-empty .plan-search { max-width: 420px; }
+
+/* ---------- 플래너 2차: 대안 학교 · 비교표 ---------- */
+.plan-actions { margin-top: 8px; }
+.plan-alt-btn { font-size: var(--font-tiny); padding: 5px 10px; }
+.plan-alt-btn.is-strong { border-color: var(--color-critical); color: var(--color-critical); font-weight: 700; }
+.plan-alt { margin-top: 10px; padding: 12px; border-radius: var(--radius); background: var(--color-surface); }
+.plan-alt-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin-bottom: 8px; }
+.plan-alt-filters { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin-bottom: 10px; }
+.plan-alt-list { display: grid; gap: 6px; }
+.plan-alt-item { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 8px; background: var(--color-bg); border: 1px solid var(--color-border); }
+.plan-alt-meta { font-size: var(--font-tiny); color: var(--color-text-secondary); margin-top: 2px; }
+.plan-alt-pick { font-size: var(--font-tiny); padding: 5px 10px; white-space: nowrap; }
+.plan-alt-foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--color-muted); flex-wrap: wrap; }
+.plan-compare-wrap { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--color-border); }
+.plan-compare-title { font-size: var(--font-small); margin: 0 0 8px; }
+.plan-compare table { min-width: 860px; }
+.plan-compare td { vertical-align: top; }
+.plan-compare .plan-cmp-min { min-width: 220px; white-space: normal; font-size: var(--font-tiny); }
+.plan-compare tr.is-conflict td { background: var(--color-critical-bg); }
+.plan-compare a { color: inherit; text-decoration: none; }
+@media (max-width: 640px) {
+  .plan-alt-item { grid-template-columns: auto 1fr; }
+  .plan-alt-pick { grid-column: 1 / -1; width: 100%; }
+  .plan-compare { border: 0; overflow: visible; }
+  .plan-compare table { min-width: 0; }
+  .plan-compare thead { display: none; }
+  .plan-compare tbody tr { display: block; border: 1px solid var(--color-border); border-radius: var(--radius); padding: 8px 12px; margin-bottom: 8px; }
+  .plan-compare tr.is-conflict { border-color: var(--color-critical); }
+  .plan-compare tbody td { display: grid; grid-template-columns: 84px 1fr; gap: 8px; padding: 4px 0; border: 0; background: transparent !important; }
+  .plan-compare tbody td::before { content: attr(data-label); color: var(--color-muted); font-size: var(--font-tiny); font-weight: 700; }
+  .plan-compare .plan-cmp-min { min-width: 0; }
+}
+.plan-compare .cell .plan-chip { display: inline-block; }

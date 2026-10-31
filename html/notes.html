@@ -8,7 +8,7 @@
 </head>
 <body data-page="notes">
 
-<div class="disclaimer-banner">⚠ 본 서비스의 경쟁률·등급컷·선호도·일정 수치는 데모용 예시 데이터입니다. 실제 지원 전 각 대학 입학처 공식 자료를 확인하세요.</div>
+<div class="disclaimer-banner">⚠ 학교별 수시 일정·수능 최저는 2027학년도 모집요강 요약(2026년 10월 기준)이며, 학과별 등급컷·선호도는 예시 데이터입니다. 지원 전 대학 입학처 공식 자료를 꼭 확인하세요.</div>
 
 <header class="site-header">
   <div class="nav-container">
@@ -58,21 +58,23 @@
     <p class="section-sub">지원 전 꼭 확인해야 할 공통 주의사항과, 학교별 상세 정보(수시/정시 비율, 논술 여부, 최저학력기준, 학과 정보, 일정)를 모아뒀어요.</p>
   </div>
 
-  <section class="block">
+  <section class="block" id="cautionSection">
     <div class="section-title">수시 지원 시 주의사항</div>
     <p class="section-sub">아래 항목은 대부분의 대학에 공통으로 해당하는 내용이에요. 지원 전 반드시 체크하세요.</p>
     <div class="grid grid-2" id="generalCautionList"></div>
   </section>
 
   <section class="block">
-    <div class="section-title">학교별 상세정보</div>
-    <p class="section-sub">학교명을 눌러 수시/정시 비율, 논술 여부, 학과별 등급컷·선호도·경쟁률, 일정을 확인하세요.</p>
+    <div class="section-title list-only">학교별 상세정보</div>
+    <p class="section-sub list-only">학교명을 누르면 수시 모집인원·경쟁률, 수능 최저, 주요 전형, 일정과 공식 모집요강 링크를 볼 수 있어요.</p>
+    <div id="focusBar" class="focus-bar" hidden></div>
+    <div id="regionFilter" style="margin-bottom:12px;"></div>
     <div id="schoolAccordionList"></div>
   </section>
 </main>
 
 <footer class="site-footer">
-  대입 내비게이터 · 본 페이지의 모든 수치는 학습용 예시 데이터입니다. 실제 원서 접수 전 대학별 모집요강을 반드시 확인하세요.
+  대입 내비게이터 · 학교 정보는 모집요강 요약 자료, 학과별 등급컷·선호도·경쟁률은 학습용 예시 데이터입니다. 원서 접수 전 대학별 모집요강을 반드시 확인하세요.
 </footer>
 
 <script src="../js/data.js"></script>

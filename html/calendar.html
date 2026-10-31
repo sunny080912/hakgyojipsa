@@ -8,7 +8,7 @@
 </head>
 <body data-page="calendar">
 
-<div class="disclaimer-banner">⚠ 본 서비스의 경쟁률·등급컷·선호도·일정 수치는 데모용 예시 데이터입니다. 실제 지원 전 각 대학 입학처 공식 자료를 확인하세요.</div>
+<div class="disclaimer-banner">⚠ 학교별 수시 일정·수능 최저는 2027학년도 모집요강 요약(2026년 10월 기준)이며, 학과별 등급컷·선호도는 예시 데이터입니다. 지원 전 대학 입학처 공식 자료를 꼭 확인하세요.</div>
 
 <header class="site-header">
   <div class="nav-container">
@@ -59,6 +59,14 @@
   </div>
 
   <section class="block">
+    <div class="card plan-card" id="planner"></div>
+  </section>
+
+  <section class="block">
+    <div class="filter-group" style="margin-bottom:12px;">
+      <span class="filter-label">보기</span>
+      <div class="track-toggle" id="calendarViewToggle"></div>
+    </div>
     <div class="filter-group" style="margin-bottom:18px;">
       <span class="filter-label">전형 유형</span>
       <div class="track-toggle">
@@ -84,6 +92,8 @@
           <span class="legend-item"><span class="legend-swatch" style="background:#1a1a1a;border-radius:50%;"></span>수시 일정</span>
           <span class="legend-item"><span class="legend-swatch" style="background:#d03b3b;border-radius:50%;"></span>수시논술 일정</span>
           <span class="legend-item"><span class="legend-swatch" style="background:#0ca30c;border-radius:50%;"></span>정시 일정</span>
+          <span class="legend-item"><span class="legend-swatch plan-legend-mine"></span>내 지원 학교</span>
+          <span class="legend-item"><span class="legend-swatch plan-legend-conflict"></span>일정 충돌</span>
         </div>
       </div>
 
@@ -99,15 +109,17 @@
       </div>
     </div>
   </section>
+
 </main>
 
 <footer class="site-footer">
-  대입 내비게이터 · 본 페이지의 모든 수치는 학습용 예시 데이터입니다. 실제 원서 접수 전 대학별 모집요강을 반드시 확인하세요.
+  대입 내비게이터 · 학교 정보는 모집요강 요약 자료, 학과별 등급컷·선호도·경쟁률은 학습용 예시 데이터입니다. 원서 접수 전 대학별 모집요강을 반드시 확인하세요.
 </footer>
 
 <script src="../js/data.js"></script>
 <script src="../js/util.js"></script>
 <script src="../js/nav.js"></script>
+<script src="../js/planner.js"></script>
 <script src="../js/calendar.js"></script>
 <script>
   document.getElementById("gradeSelect").innerHTML = gradeOptionsHTML(getSavedFilter().grade);

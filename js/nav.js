@@ -90,7 +90,8 @@ function initSchoolSearch() {
       results.innerHTML = "";
       return;
     }
-    const matches = SCHOOLS.filter((s) => s.name.includes(q) || s.short.includes(q)).slice(0, 8);
+    const qn = q.replace(/\s/g, "");
+    const matches = SCHOOLS.filter((s) => s.name.replace(/\s/g, "").includes(qn) || s.short.includes(qn)).slice(0, 8);
     results.innerHTML = matches.length
       ? matches
           .map(
@@ -104,9 +105,19 @@ function initSchoolSearch() {
         </a>`
           )
           .join("")
-      : `<div class="search-empty">"${q}"와(과) 일치하는 학교가 없어요.</div>`;
+      : `<div class="search-empty">"${q.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]))}"와(과) 일치하는 학교가 없어요.</div>`;
     results.hidden = false;
   }
+
+  // 학교를 고르면 검색창·결과 목록을 닫는다(같은 페이지에서 #만 바뀌는 경우에도 화면을 가리지 않도록)
+  function closeSearch() {
+    results.hidden = true;
+    input.value = "";
+    input.blur();
+  }
+  results.addEventListener("click", (e) => {
+    if (e.target.closest(".search-result-item")) closeSearch();
+  });
 
   input.addEventListener("input", () => renderResults(input.value));
   input.addEventListener("focus", () => {
@@ -115,7 +126,11 @@ function initSchoolSearch() {
   input.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
       const first = results.querySelector(".search-result-item");
-      if (first) window.location.href = first.getAttribute("href");
+      if (first) {
+        const href = first.getAttribute("href");
+        closeSearch();
+        window.location.href = href;
+      }
     } else if (e.key === "Escape") {
       results.hidden = true;
       input.blur();

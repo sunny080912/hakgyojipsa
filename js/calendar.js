@@ -29,7 +29,9 @@ function dateKey(d) {
 }
 
 function getFilteredEvents() {
+  const mine = typeof calendarViewMode !== "undefined" && calendarViewMode === "mine";
   return buildEventList().filter((e) => {
+    if (mine && !isMyEvent(e)) return false;
     if (calendarTypeFilter === "all") return true;
     if (calendarTypeFilter === "essay") return e.key === "수시논술";
     return e.cls === calendarTypeFilter;
@@ -62,6 +64,7 @@ function renderCalendarGrid() {
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const evMap = eventsByDateKey();
   const todayKey = dateKey(new Date());
+  const conflictDays = typeof analyzePlan === "function" ? analyzePlan().conflictDays : new Set();
 
   let cells = "";
   for (let i = 0; i < startOffset; i++) {
@@ -75,10 +78,10 @@ function renderCalendarGrid() {
     const isSelected = key === selectedDateKey;
     const dots = dayEvents
       .slice(0, 3)
-      .map((e) => `<span class="cal-dot ${eventTagClass(e)}"></span>`)
+      .map((e) => `<span class="cal-dot ${eventTagClass(e)}${typeof isMyEvent === "function" && isMyEvent(e) ? " mine" : ""}"></span>`)
       .join("");
     cells += `
-      <button type="button" class="cal-cell${isToday ? " is-today" : ""}${isSelected ? " is-selected" : ""}${dayEvents.length ? " has-event" : ""}" data-date-key="${key}">
+      <button type="button" class="cal-cell${isToday ? " is-today" : ""}${isSelected ? " is-selected" : ""}${dayEvents.length ? " has-event" : ""}${conflictDays.has(key) ? " has-conflict" : ""}" data-date-key="${key}"${conflictDays.has(key) ? ' title="내 학교 일정 충돌"' : ""}>
         <span class="cal-day-num">${d}</span>
         <span class="cal-dots">${dots}</span>
       </button>`;
@@ -102,6 +105,7 @@ function eventRowHTML(e) {
         ${schoolRowHTML(e.schoolId, "sm")}
         <div class="timeline-badges">
           <span class="event-tag ${eventTagClass(e)}">${e.label}</span>
+          ${typeof isMyEvent === "function" && isMyEvent(e) ? `<span class="event-tag mine">내 지원</span>` : ""}
         </div>
       </div>
     </div>`;
@@ -153,6 +157,14 @@ function initCalendarTypeToggle() {
       renderAllUpcoming();
     });
   });
+}
+
+
+// 플래너가 바뀌면 달력·선택 날짜·다가오는 일정을 다시 그림
+function refreshCalendarViews() {
+  renderCalendarGrid();
+  renderSelectedDateEvents();
+  renderAllUpcoming();
 }
 
 document.addEventListener("DOMContentLoaded", () => {
