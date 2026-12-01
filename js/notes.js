@@ -26,6 +26,17 @@ function rateText(school) {
   return `${r["2027"]}：1${prev}`;
 }
 
+// 학교 목록 줄에 펼치지 않고도 비교할 수 있는 요약 태그(경쟁률·논술·수능 최저)
+function schoolSummaryTagsHTML(school) {
+  const tags = [];
+  const r = (school.경쟁률 || {})["2027"];
+  if (r != null) tags.push(`<span class="summary-tag">경쟁률 ${r}：1</span>`);
+  if (school.논술 === true) tags.push(`<span class="summary-tag is-accent">논술</span>`);
+  if (school.최저학력기준 === true) tags.push(`<span class="summary-tag is-warning">수능 최저 있음</span>`);
+  else if (school.최저학력기준 === false) tags.push(`<span class="summary-tag">수능 최저 없음</span>`);
+  return tags.length ? `<span class="summary-tags">${tags.join("")}</span>` : "";
+}
+
 function scheduleCell(label, value, emptyText = "확인 필요") {
   return `<div><div class="info-label">${label}</div><div class="info-value">${value ? formatScheduleValue(value) : emptyText}</div></div>`;
 }
@@ -92,17 +103,21 @@ function schoolAccordionItemHTML(school) {
 
   return `
     <div class="accordion-item" id="${school.id}" data-region="${esc(school.region)}">
-      <div class="accordion-header" data-accordion-toggle>
+      <button type="button" class="accordion-header" data-accordion-toggle aria-expanded="false" aria-controls="${school.id}-body">
         <span class="school-row">
           ${schoolBadgeHTML(school.id)}
-          <span>
-            <span class="school-name">${esc(school.name)}</span>
-            <span class="school-region"> · ${esc(school.region)}</span>
+          <span class="school-row-text">
+            <span>
+              <span class="school-name">${esc(school.name)}</span>
+              <span class="school-region"> · ${esc(school.region)}</span>
+            </span>
+            ${schoolSummaryTagsHTML(school)}
+            <span class="dept-match" hidden></span>
           </span>
         </span>
-        <svg class="accordion-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
-      </div>
-      <div class="accordion-body">
+        <svg class="accordion-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="accordion-body" id="${school.id}-body">
         <h3 style="font-size:var(--font-small);margin:0 0 8px;">한눈에 보기</h3>
         <div class="info-grid">
           <div><div class="info-label">수시 모집인원</div><div class="info-value">${school.총모집인원 ? school.총모집인원.toLocaleString() + "명" : "확인 필요"}</div></div>
@@ -114,6 +129,9 @@ function schoolAccordionItemHTML(school) {
 
         ${sectionTitle("전형별 모집인원·전형방법")}
         ${mdSlot(1, listOrEmpty(school.주요전형, "확인 필요"))}
+
+        ${sectionTitle("학과(모집단위) 정보")}
+        <div class="dept-slot"><p class="text-small md-loading">학과 정보를 불러오는 중이에요…</p></div>
 
         ${sectionTitle("수능 최저학력기준")}
         ${mdSlot(2, `<p class="text-small" style="margin:0;">${esc(school.최저요약 || "확인 필요")}</p>
@@ -166,7 +184,122 @@ function loadSchoolDetail(schoolId) {
   return detailLoading[schoolId];
 }
 
+/* ---------- 학과(모집단위) 정보 ----------
+   js/departments/<학교id>.js 파일을 학교를 펼칠 때만 불러온다(상세 자료와 같은 방식). */
+window.SCHOOL_DEPTS = window.SCHOOL_DEPTS || {};
+const deptLoading = {};
+function loadSchoolDepts(schoolId) {
+  if (SCHOOL_DEPTS[schoolId]) return Promise.resolve(SCHOOL_DEPTS[schoolId]);
+  if (deptLoading[schoolId]) return deptLoading[schoolId];
+  deptLoading[schoolId] = new Promise((resolve, reject) => {
+    const sc = document.createElement("script");
+    sc.src = `${ASSET_BASE}js/departments/${encodeURIComponent(schoolId)}.js`;
+    sc.onload = () => (SCHOOL_DEPTS[schoolId] ? resolve(SCHOOL_DEPTS[schoolId]) : reject());
+    sc.onerror = () => {
+      delete deptLoading[schoolId];
+      reject();
+    };
+    document.head.appendChild(sc);
+  });
+  return deptLoading[schoolId];
+}
+
+const DEPT_TRACKS = ["인문", "자연", "예체능", "통합"];
+const DEPT_TRACK_CLASS = { 인문: "is-hum", 자연: "is-sci", 예체능: "is-art", 통합: "is-all" };
+
+function deptSectionHTML(data) {
+  const colleges = (data.colleges || []).filter((c) => (c.depts || []).length);
+  const all = colleges.flatMap((c) => c.depts);
+  const notes = (data.notes || []).length ? `<ul class="text-small dept-notes">${data.notes.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : "";
+  const sourceLine = `<p class="text-tiny dept-source">기준: ${esc(data.basis || "-")}${
+    data.sourceUrl ? ` · <a href="${esc(data.sourceUrl)}" target="_blank" rel="noopener noreferrer">출처 보기 ↗</a>` : ""
+  }${data.confidence && data.confidence !== "high" ? " · 2027 수시 모집단위와 다를 수 있으니 모집요강으로 꼭 확인하세요." : ""}</p>`;
+  if (!all.length) {
+    return `<p class="text-small" style="margin:0;">학과(모집단위) 목록을 공식 자료에서 확인하지 못했어요. 대학 입학처 모집요강을 확인해 주세요.</p>${notes}${sourceLine}`;
+  }
+  const counts = {};
+  all.forEach((d) => (counts[d.track] = (counts[d.track] || 0) + 1));
+  const presentTracks = DEPT_TRACKS.filter((t) => counts[t]);
+  const chips = presentTracks.length > 1
+    ? `<div class="dept-filter" role="group" aria-label="계열별로 보기">
+        <button type="button" class="dept-filter-btn active" data-track="all" aria-pressed="true">전체 ${all.length}</button>
+        ${presentTracks.map((t) => `<button type="button" class="dept-filter-btn ${DEPT_TRACK_CLASS[t]}" data-track="${t}" aria-pressed="false"><span class="dept-dot" aria-hidden="true"></span>${t} ${counts[t]}</button>`).join("")}
+      </div>`
+    : `<p class="text-small" style="margin:0 0 8px;">모집단위 ${all.length}개</p>`;
+  const multiCampus = new Set(colleges.map((c) => c.campus || "")).size > 1;
+  const groups = colleges
+    .map((c) => `<div class="dept-college">
+        <div class="dept-college-name">${esc(c.name)}${multiCampus && c.campus ? ` <span class="dept-campus">${esc(c.campus)}</span>` : ""}</div>
+        <ul class="dept-list">${c.depts
+          .map((d) => `<li class="dept-item ${DEPT_TRACK_CLASS[d.track] || ""}" data-track="${esc(d.track)}" data-name="${esc(d.name)}"><span class="dept-dot" aria-hidden="true"></span><span class="dept-item-name">${esc(d.name)}<span class="visually-hidden"> (${esc(d.track)})</span></span>${deptCutChipHTML(data.schoolId, d)}</li>`)
+          .join("")}</ul>
+      </div>`)
+    .join("");
+  return `${chips}${deptCutLegendHTML()}<div class="dept-groups">${groups}</div>${notes}${sourceLine}`;
+}
+
+/* ---------- 학과별 예상컷(deptcut.js의 추정 로직 사용) ---------- */
+const DEPT_TRACK_CODE = { 인문: "인", 자연: "자", 예체능: "예", 통합: "통" };
+const TIER_CUT_CLASS = { 상향: "tier-up", 적정: "tier-match", 하향: "tier-down" };
+let notesGrade = getSavedFilter().grade;
+
+function deptCutChipHTML(schoolId, d) {
+  const est = estimateDeptCut(schoolId, d.name, DEPT_TRACK_CODE[d.track]);
+  if (!est) return "";
+  const title = est.estimated ? `추정 근거: ${est.basis}${est.artNote ? ` · ${est.artNote}` : ""}` : "예시 데이터";
+  return `<span class="dept-cut" data-cut="${est.cut}" title="${esc(title)}"><span class="visually-hidden">예상컷 </span>${est.cut.toFixed(1)}${est.estimated ? "" : "*"}</span>`;
+}
+
+function deptCutLegendHTML() {
+  return `<p class="text-tiny dept-cut-legend">오른쪽 숫자는 <b>예상 등급컷</b>이에요. 색은 내 등급(<b class="dept-cut-grade">${notesGrade}</b>등급) 기준
+    <span class="dept-cut tier-up">상향</span> <span class="dept-cut tier-match">적정</span> <span class="dept-cut tier-down">하향</span>.
+    *표시는 예시 데이터, 나머지는 학교 기준컷과 학과 유형으로 낸 추정치(실제 입결 아님)예요.</p>`;
+}
+
+// 등급이 바뀌면 이미 펼친 학과 목록의 색(상향·적정·하향)만 다시 칠한다
+function paintDeptCuts(root = document) {
+  root.querySelectorAll(".dept-item .dept-cut").forEach((el) => {
+    const tier = computeTier(Number(el.dataset.cut), notesGrade);
+    el.classList.remove("tier-up", "tier-match", "tier-down", "tier-none");
+    el.classList.add(TIER_CUT_CLASS[tier] || "tier-none");
+  });
+  root.querySelectorAll(".dept-cut-grade").forEach((el) => (el.textContent = notesGrade));
+}
+
+function bindDeptFilter(slot) {
+  slot.querySelectorAll(".dept-filter-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const track = btn.dataset.track;
+      slot.querySelectorAll(".dept-filter-btn").forEach((b) => {
+        const on = b === btn;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-pressed", String(on));
+      });
+      slot.querySelectorAll(".dept-item").forEach((li) => (li.hidden = track !== "all" && li.dataset.track !== track));
+      slot.querySelectorAll(".dept-college").forEach((g) => (g.hidden = !g.querySelector(".dept-item:not([hidden])")));
+    });
+  });
+}
+
+function fillSchoolDepts(item) {
+  const slot = item.querySelector(".dept-slot");
+  if (!slot || slot.dataset.loaded) return;
+  slot.dataset.loaded = "1";
+  loadSchoolDepts(item.id)
+    .then((data) => {
+      slot.innerHTML = deptSectionHTML({ ...data, schoolId: item.id });
+      paintDeptCuts(slot);
+      bindDeptFilter(slot);
+      highlightDeptMatches(item);
+    })
+    .catch(() => {
+      slot.innerHTML = `<p class="text-small" style="margin:0;">학과(모집단위) 정보는 준비 중이에요. 대학 입학처 모집요강을 확인해 주세요.</p>`;
+      delete slot.dataset.loaded;
+    });
+}
+
 function fillSchoolDetail(item) {
+  fillSchoolDepts(item);
   if (!item || item.dataset.detailLoaded) return;
   item.dataset.detailLoaded = "1";
   loadSchoolDetail(item.id)
@@ -192,21 +325,125 @@ function fillSchoolDetail(item) {
 
 let notesRegionFilter = "all";
 
+// 지역 필터 정렬: 수도권 → 강원 → 충청 → 호남 → 영남 → 제주 순
+const REGION_ORDER = ["서울", "경기", "인천", "강원", "대전", "세종", "충북", "충남", "광주", "전북", "전남", "대구", "경북", "부산", "울산", "경남", "제주"];
+function regionOrder(r) {
+  const i = REGION_ORDER.indexOf(r);
+  return i === -1 ? REGION_ORDER.length : i;
+}
+
 function renderRegionFilter() {
   const wrap = document.getElementById("regionFilter");
   if (!wrap) return;
   const counts = {};
   SCHOOLS.forEach((s) => (counts[s.region] = (counts[s.region] || 0) + 1));
   const opts = [`<option value="all">전체 지역 (${SCHOOLS.length})</option>`]
-    .concat(Object.entries(counts).map(([r, c]) => `<option value="${esc(r)}">${esc(r)} (${c})</option>`))
+    .concat(Object.entries(counts).sort(([a], [b]) => regionOrder(a) - regionOrder(b)).map(([r, c]) => `<option value="${esc(r)}">${esc(r)} (${c})</option>`))
     .join("");
-  wrap.innerHTML = `<label class="text-small" for="regionSelect" style="font-weight:700;margin-right:8px;">지역</label><select id="regionSelect">${opts}</select>`;
-  wrap.querySelector("select").addEventListener("change", (e) => {
+  wrap.innerHTML = `<div class="list-toolbar">
+      <div class="list-toolbar-field">
+        <label class="text-small" for="regionSelect">지역</label>
+        <select id="regionSelect" class="grade-select">${opts}</select>
+      </div>
+      <div class="list-toolbar-field dept-search">
+        <label class="text-small" for="deptSearch">학과 검색</label>
+        <input id="deptSearch" class="grade-select" type="search" placeholder="예: 컴퓨터, 간호, 경영" autocomplete="off">
+      </div>
+    </div>
+    <p id="deptSearchStatus" class="text-small dept-search-status" aria-live="polite" hidden></p>`;
+  wrap.querySelector("#regionSelect").addEventListener("change", (e) => {
     notesRegionFilter = e.target.value;
-    document.querySelectorAll("#schoolAccordionList .accordion-item").forEach((item) => {
-      item.hidden = notesRegionFilter !== "all" && item.dataset.region !== notesRegionFilter;
-    });
+    applyListFilters();
   });
+  const input = wrap.querySelector("#deptSearch");
+  let timer = null;
+  input.addEventListener("focus", () => loadDeptIndex().catch(() => {}), { once: true });
+  input.addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      notesDeptQuery = input.value.trim();
+      if (!notesDeptQuery) return applyListFilters();
+      loadDeptIndex()
+        .then(applyListFilters)
+        .catch(() => showDeptSearchStatus("학과 검색 자료를 불러오지 못했어요. 새로고침 후 다시 시도해 주세요."));
+    }, 150);
+  });
+}
+
+/* ---------- 학과 검색 ----------
+   js/departments/index.js(학교별 학과명 색인)를 검색창을 처음 쓸 때 불러와,
+   검색어가 들어간 학과가 있는 학교만 목록에 남기고 일치하는 학과명을 보여준다. */
+let notesDeptQuery = "";
+let deptIndexPromise = null;
+function loadDeptIndex() {
+  if (window.DEPT_INDEX) return Promise.resolve(window.DEPT_INDEX);
+  if (!deptIndexPromise) {
+    deptIndexPromise = new Promise((resolve, reject) => {
+      const sc = document.createElement("script");
+      sc.src = `${ASSET_BASE}js/departments/index.js`;
+      sc.onload = () => (window.DEPT_INDEX ? resolve(window.DEPT_INDEX) : reject());
+      sc.onerror = () => {
+        deptIndexPromise = null;
+        reject();
+      };
+      document.head.appendChild(sc);
+    });
+  }
+  return deptIndexPromise;
+}
+
+function normalizeDeptQuery(s) {
+  return String(s || "").replace(/\s+/g, "").toLowerCase();
+}
+
+function matchDepts(schoolId, q) {
+  const list = (window.DEPT_INDEX || {})[schoolId] || [];
+  return list.filter((name) => normalizeDeptQuery(name).includes(q));
+}
+
+function showDeptSearchStatus(text) {
+  const el = document.getElementById("deptSearchStatus");
+  if (!el) return;
+  el.textContent = text || "";
+  el.hidden = !text;
+}
+
+// 펼친 학교의 학과 목록에서 검색어와 일치하는 학과를 강조
+function highlightDeptMatches(item) {
+  const q = normalizeDeptQuery(notesDeptQuery);
+  item.querySelectorAll(".dept-item").forEach((li) => li.classList.toggle("is-match", !!q && normalizeDeptQuery(li.dataset.name).includes(q)));
+}
+
+// 지역 필터 + 학과 검색을 함께 적용(상세보기 중에는 건너뜀)
+function applyListFilters() {
+  if (document.body.classList.contains("detail-mode")) return;
+  const q = normalizeDeptQuery(notesDeptQuery);
+  const indexed = window.DEPT_INDEX ? Object.keys(window.DEPT_INDEX).length : 0;
+  let schoolCount = 0;
+  let deptCount = 0;
+  document.querySelectorAll("#schoolAccordionList .accordion-item").forEach((item) => {
+    const regionOk = notesRegionFilter === "all" || item.dataset.region === notesRegionFilter;
+    const matches = q ? matchDepts(item.id, q) : [];
+    const show = regionOk && (!q || matches.length > 0);
+    item.hidden = !show;
+    const box = item.querySelector(".dept-match");
+    if (box) {
+      box.hidden = !q || !matches.length;
+      box.textContent = matches.length ? `학과 · ${matches.slice(0, 4).join(", ")}${matches.length > 4 ? ` 외 ${matches.length - 4}개` : ""}` : "";
+    }
+    highlightDeptMatches(item);
+    if (show) {
+      schoolCount += 1;
+      deptCount += matches.length;
+    }
+  });
+  if (!q) return showDeptSearchStatus("");
+  const where = notesRegionFilter === "all" ? "" : `${notesRegionFilter} 지역 · `;
+  showDeptSearchStatus(
+    schoolCount
+      ? `${where}'${notesDeptQuery}' 학과가 있는 학교 ${schoolCount}곳 · 학과 ${deptCount}개 (학과 정보가 있는 ${indexed}개 학교에서 검색)`
+      : `${where}'${notesDeptQuery}'이(가) 들어간 학과를 찾지 못했어요. 더 짧은 단어(예: 컴퓨터, 간호)로 검색해 보세요.`
+  );
 }
 
 function renderSchoolAccordions() {
@@ -218,8 +455,9 @@ function renderSchoolAccordions() {
     header.addEventListener("click", () => {
       if (document.body.classList.contains("detail-mode")) return; // 상세보기에서는 항상 펼친 상태 유지
       const item = header.closest(".accordion-item");
-      item.classList.toggle("open");
-      if (item.classList.contains("open")) fillSchoolDetail(item);
+      const isOpen = item.classList.toggle("open");
+      header.setAttribute("aria-expanded", String(isOpen));
+      if (isOpen) fillSchoolDetail(item);
     });
   });
 
@@ -240,6 +478,7 @@ function applySchoolFocus(schoolId) {
   }
   items.forEach((item) => (item.hidden = item !== target));
   target.classList.add("open");
+  target.querySelector("[data-accordion-toggle]")?.setAttribute("aria-expanded", "true");
   fillSchoolDetail(target);
   if (regionWrap) regionWrap.hidden = true;
   document.body.classList.add("detail-mode");
@@ -263,9 +502,7 @@ function clearSchoolFocus(updateUrl) {
   document.title = "대입 내비게이터 | 학교정보 · 주의사항";
   if (bar) bar.hidden = true;
   if (regionWrap) regionWrap.hidden = false;
-  document.querySelectorAll("#schoolAccordionList .accordion-item").forEach((item) => {
-    item.hidden = notesRegionFilter !== "all" && item.dataset.region !== notesRegionFilter;
-  });
+  applyListFilters();
   if (updateUrl) history.replaceState(null, "", window.location.pathname + window.location.search);
   if (wasDetail) document.getElementById("schoolAccordionList")?.closest("section")?.scrollIntoView({ block: "start" });
 }
@@ -282,5 +519,7 @@ document.addEventListener("DOMContentLoaded", () => {
   onFilterReady(({ track, grade }) => {
     const label = document.getElementById("currentGradeLabel");
     if (label) label.textContent = `${track} · ${grade}등급`;
+    notesGrade = grade;
+    paintDeptCuts();
   });
 });

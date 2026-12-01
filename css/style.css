@@ -154,6 +154,7 @@ h3.card-title {
   color: var(--color-text-secondary);
   padding: 8px 14px;
   border-radius: var(--radius-sm);
+  white-space: nowrap;
 }
 .nav-link:hover { background: var(--color-surface); color: var(--color-primary-darker); }
 .nav-link.active { color: var(--color-primary); background: var(--color-primary-pale); }
@@ -338,6 +339,12 @@ a.school-row-link:hover .school-badge { box-shadow: 0 0 0 2px var(--color-primar
   color: #fff;
   font-weight: 700;
 }
+.school-badge .badge-initial.is-long {
+  font-size: 9px;
+  letter-spacing: -0.5px;
+  white-space: nowrap;
+}
+.school-badge.sm .badge-initial.is-long { font-size: 7px; }
 .school-badge.is-fallback {
   background: var(--badge-color, var(--color-primary));
   border-color: var(--badge-color, var(--color-primary));
@@ -600,11 +607,32 @@ tbody tr:last-child td { border-bottom: none; }
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  width: 100%;
   padding: 14px 16px;
+  border: 0;
   cursor: pointer;
   background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
 }
 .accordion-header:hover { background: var(--color-surface); }
+.accordion-header:focus-visible { outline: 2px solid var(--color-blue); outline-offset: -2px; border-radius: var(--radius); }
+.school-row-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.summary-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.summary-tag {
+  font-size: var(--font-tiny);
+  font-weight: 600;
+  line-height: 1.4;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--color-surface-strong);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+.summary-tag.is-accent { background: var(--color-blue-bg); color: var(--color-blue); }
+.summary-tag.is-warning { background: var(--color-warning-bg); color: #8a5b00; }
+.detail-mode .summary-tags { display: none; }
 .accordion-chevron { transition: transform 0.15s ease; color: var(--color-muted); flex-shrink: 0; }
 .accordion-item.open .accordion-chevron { transform: rotate(180deg); }
 .accordion-body {
@@ -627,7 +655,8 @@ tbody tr:last-child td { border-bottom: none; }
   .grid-3 { grid-template-columns: 1fr 1fr; }
 }
 
-@media (max-width: 720px) {
+/* 메뉴 6개가 한 줄에 들어가지 않는 폭부터 햄버거 메뉴로 전환(메뉴 이름이 두 줄로 쪼개지는 문제 방지) */
+@media (max-width: 960px) {
   .nav-toggle { display: flex; }
   .nav-menu {
     position: absolute;
@@ -643,6 +672,9 @@ tbody tr:last-child td { border-bottom: none; }
   }
   .nav-menu.open { display: flex; }
   .nav-link { padding: 12px 14px; border-radius: var(--radius-sm); }
+}
+
+@media (max-width: 720px) {
   .grid-3, .grid-2 { grid-template-columns: 1fr; }
   .timeline-item { grid-template-columns: 1fr; gap: 4px; }
 }
@@ -689,6 +721,48 @@ tbody tr:last-child td { border-bottom: none; }
 .focus-bar[hidden] { display: none; }
 
 /* ---------- 학교 상세: MD 원문 영역 ---------- */
+/* ---------- 학과(모집단위) 정보 ---------- */
+.dept-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.dept-filter-btn {
+  font: inherit;
+  font-size: var(--font-tiny);
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: #fff;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.dept-filter-btn:hover { background: var(--color-surface); }
+.dept-filter-btn .dept-dot { display: inline-block; margin-right: 5px; transform: none; vertical-align: 1px; }
+.dept-filter-btn.active { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+.dept-filter-btn:focus-visible { outline: 2px solid var(--color-blue); outline-offset: 2px; }
+.dept-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px 16px; }
+.dept-college { background: var(--color-surface); border-radius: var(--radius-sm); padding: 10px 12px; }
+.dept-college-name { font-size: var(--font-small); font-weight: 700; margin-bottom: 6px; }
+.dept-campus {
+  font-size: var(--font-tiny);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  padding: 0 7px;
+  margin-left: 4px;
+}
+.dept-list { margin: 0; padding: 0; list-style: none; font-size: var(--font-small); line-height: 1.5; }
+.dept-item { display: flex; align-items: baseline; gap: 6px; }
+.dept-item + .dept-item { margin-top: 2px; }
+.dept-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--color-muted); transform: translateY(-1px); }
+.is-hum > .dept-dot { background: var(--color-warning); }
+.is-sci > .dept-dot { background: var(--color-blue); }
+.is-art > .dept-dot { background: var(--color-critical); }
+.is-all > .dept-dot { background: var(--color-good); }
+.dept-notes { margin: 10px 0 0; padding-left: 18px; list-style: disc; color: var(--color-text-secondary); }
+.dept-source { margin: 8px 0 0; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
 .md-content { font-size: var(--font-small); line-height: 1.6; }
 .md-content p { margin: 0 0 8px; }
 .md-content ul, .md-content ol { margin: 0 0 8px; padding-left: 18px; list-style: disc; }
@@ -811,3 +885,38 @@ tbody tr:last-child td { border-bottom: none; }
   .plan-compare .plan-cmp-min { min-width: 0; }
 }
 .plan-compare .cell .plan-chip { display: inline-block; }
+
+/* ---------- 학교 목록 도구줄(지역 필터 · 학과 검색) ---------- */
+.list-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.list-toolbar-field { display: flex; align-items: center; gap: 8px; }
+.list-toolbar-field label { font-weight: 700; white-space: nowrap; }
+.dept-search { flex: 1 1 260px; }
+.dept-search input { flex: 1; min-width: 0; max-width: 360px; }
+.dept-search-status { margin: 8px 0 0; color: var(--color-text-secondary); }
+.dept-match {
+  font-size: var(--font-tiny);
+  font-weight: 600;
+  color: var(--color-blue);
+  line-height: 1.4;
+}
+.dept-item.is-match { font-weight: 700; color: var(--color-blue); }
+.detail-mode .dept-match { display: none; }
+
+/* ---------- 학교정보: 학과별 예상컷 ---------- */
+.dept-item-name { flex: 1; min-width: 0; }
+.dept-cut {
+  flex-shrink: 0;
+  font-size: var(--font-tiny);
+  font-weight: 700;
+  line-height: 1.4;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--color-surface-strong);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.dept-cut.tier-up { background: var(--color-critical-bg); color: var(--color-critical); }
+.dept-cut.tier-match { background: var(--color-good-bg); color: #0a7a0a; }
+.dept-cut.tier-down { background: var(--color-blue-bg); color: var(--color-blue); }
+.dept-cut.tier-none { background: var(--color-surface-strong); color: var(--color-muted); }
+.dept-cut-legend { margin: 0 0 8px; line-height: 1.8; }

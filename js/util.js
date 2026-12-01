@@ -38,6 +38,13 @@ function handleLogoError(img) {
   if (initial) initial.hidden = false;
 }
 
+// 배지 약칭: badge 필드가 있으면 우선 사용(지역명과 겹치거나 중복되는 약칭 구분용), 없으면 short 앞 두 글자
+function badgeInitialHTML(school, hidden = false) {
+  const text = school.badge || school.short.slice(0, 2);
+  const longClass = text.length > 2 ? " is-long" : "";
+  return `<span class="badge-initial${longClass}"${hidden ? " hidden" : ""}>${text}</span>`;
+}
+
 // 학교 로고 이미지(있으면) + 없으면 이니셜 배지를 함께 렌더링
 function schoolBadgeHTML(schoolId, size = "") {
   const school = getSchoolById(schoolId);
@@ -49,13 +56,13 @@ function schoolBadgeHTML(schoolId, size = "") {
   // 로고 파일이 없는 학교는 이미지 요청 없이 바로 약칭 배지로 표시(불필요한 404 방지)
   if (!knownExt) {
     return `<span class="school-badge is-fallback${sizeClass}" style="--badge-color:${color}">
-      <span class="badge-initial">${school.short.slice(0, 2)}</span>
+      ${badgeInitialHTML(school)}
     </span>`;
   }
   const extList = knownExt ? [knownExt, ...LOGO_EXT_CHAIN.filter((e) => e !== knownExt)] : LOGO_EXT_CHAIN;
   return `<span class="school-badge${sizeClass}" style="--badge-color:${color}">
       <img src="${ASSET_BASE}assets/logos/${schoolId}.${extList[0]}" data-school-id="${schoolId}" data-ext-list="${extList.join(",")}" data-try-index="0" alt="${school.name} 로고" loading="lazy" onerror="handleLogoError(this)">
-      <span class="badge-initial" hidden>${school.short.slice(0, 2)}</span>
+      ${badgeInitialHTML(school, true)}
     </span>`;
 }
 
