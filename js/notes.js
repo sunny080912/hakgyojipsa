@@ -41,11 +41,6 @@ function scheduleCell(label, value, emptyText = "확인 필요") {
   return `<div><div class="info-label">${label}</div><div class="info-value">${value ? formatScheduleValue(value) : emptyText}</div></div>`;
 }
 
-// 학교 카드 섹션 제목 (모든 학교가 같은 순서·같은 섹션을 갖도록 공통 템플릿 사용)
-function sectionTitle(text) {
-  return `<h3 style="font-size:var(--font-small);margin:18px 0 8px;padding-top:12px;border-top:1px solid var(--color-border, #e5e5e5);">${text}</h3>`;
-}
-
 function listOrEmpty(items, emptyText) {
   if (!items || !items.length) return `<p class="text-small" style="margin:0;">${emptyText}</p>`;
   return `<ul class="text-small" style="margin:0;padding-left:18px;list-style:disc;">${items.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`;
@@ -79,10 +74,151 @@ function scheduleTableHTML(school) {
     </table></div>`;
 }
 
-/* 학교 카드 공통 템플릿 (요약 MD와 같은 7개 섹션·같은 순서)
-   1 한눈에 보기 → 2 전형별 모집인원·전형방법 → 3 수능 최저학력기준 → 4 주요 일정
-   → 5 전년 대비 변경사항 → 6 추가 자료 → 7 출처
-   각 섹션은 먼저 요약(data.js)을 보여주고, 카드를 열면 MD 원문 전체(js/details/학교id.js)를 불러와 채운다. */
+/* 학교 카드 공통 템플릿 (DETAIL_SECTIONS 순서)
+   요약(카드 6개 + 꼭 알아두세요, 원문은 접어 둠) → 전형 → 수능최저 → 일정(세부 일정은 접어 둠)
+   → 변경사항 → 추가자료 → 학과(접힘) → 출처(원문 출처·확인 필요는 접힘)
+   각 섹션은 먼저 요약(data.js)을 보여주고, 카드를 열면 MD 원문 전체(js/details/학교id.js)를 불러와 채운다.
+   md-slot 번호는 원문 sections 배열 순서(0 한눈에 보기 … 6 출처)라서 화면 순서와 달라도 그대로 둔다. */
+/* ---------- 학교 상세: 목차·요약 카드 ---------- */
+// 상세 화면 섹션 순서 = 목차 칩 순서
+const DETAIL_SECTIONS = [
+  ["summary", "요약"],
+  ["susi", "전형"],
+  ["min", "수능최저"],
+  ["sched", "일정"],
+  ["change", "변경사항"],
+  ["extra", "추가자료"],
+  ["dept", "학과"],
+  ["source", "출처"],
+];
+
+function shortText(text, max) {
+  const t = String(text || "").trim();
+  return t.length > max ? `${t.slice(0, max - 1)}…` : t;
+}
+
+// 첫 문장(또는 첫 쉼표 앞)만 잘라 한 줄 요약으로
+function firstClause(text, max) {
+  const t = String(text || "").trim();
+  if (!t) return "";
+  const cut = t.split(/(?<=[.。])\s|,\s|·\s/)[0];
+  return shortText(cut.replace(/[.。]$/, ""), max);
+}
+
+function scheduleValues(value) {
+  if (!value) return [];
+  return typeof value === "object" ? Object.entries(value) : [[null, value]];
+}
+
+// 논술/면접 날짜를 짧게: "10.10" 또는 "11.21 외 1"
+function examDateText(value) {
+  const list = [...new Set(scheduleValues(value).map(([, v]) => v))];
+  if (!list.length) return "";
+  return list.length > 1 ? `${list[0]} 외 ${list.length - 1}` : list[0];
+}
+
+// 오늘 이후 가장 가까운 일정(진행 중 포함)
+function nextScheduleOf(school) {
+  let best = null;
+  Object.entries(school.일정 || {}).forEach(([key, value]) => {
+    scheduleValues(value).forEach(([sub, v]) => {
+      const st = scheduleStatus(v);
+      if (st.state !== "upcoming" && st.state !== "today") return;
+      const start = firstDateInRange(v);
+      if (!best || start < best.start) best = { key, sub, v, st, start };
+    });
+  });
+  return best;
+}
+
+function summaryCardHTML(label, value, sub = "", cls = "") {
+  return `<div class="sum-card ${cls}"><div class="sum-label">${label}</div><div class="sum-value">${value}</div>${sub ? `<div class="sum-sub">${sub}</div>` : ""}</div>`;
+}
+
+function summaryCardsHTML(school) {
+  const ilj = school.일정 || {};
+  const r = school.경쟁률 || {};
+  const rate = r["2027"] != null ? `${r["2027"]}：1` : "확인 필요";
+  const ratePrev = r["2026"] != null ? `전년 ${r["2026"]}：1` : "";
+
+  const minVal = school.최저학력기준 === true ? "있음" : school.최저학력기준 === false ? "없음" : "확인 필요";
+  const minSub = school.최저학력기준 === false ? "모든 수시 전형 미적용" : esc(firstClause(school.최저요약, 46));
+
+  const essay = examDateText(ilj.수시논술);
+  const interview = examDateText(ilj.수시면접);
+  const examLines = [essay && `논술 ${essay}`, interview && `면접 ${interview}`].filter(Boolean);
+  const examVal = examLines.length ? examLines.join("<br>") : school.논술 ? "논술 날짜 확인 필요" : "없음";
+  const examSub = examLines.length ? "" : "논술·면접 일정 없음 또는 확인 필요";
+
+  const next = nextScheduleOf(school);
+  const nextLabel = next ? (EVENT_LABELS[next.key] || { label: next.key }).label : "";
+  const nextVal = next ? (next.st.state === "today" ? "진행 중" : next.st.label) : "일정 종료";
+  const nextSub = next ? `${nextLabel}${next.sub ? `(${esc(next.sub)})` : ""} · ${next.v}` : "남은 수시·정시 일정이 없거나 확인 필요";
+
+  return `<div class="sum-grid">
+      ${summaryCardHTML("수시 모집인원", school.총모집인원 ? `${school.총모집인원.toLocaleString()}명` : "확인 필요")}
+      ${summaryCardHTML("2027 수시 경쟁률", rate, ratePrev)}
+      ${summaryCardHTML("수능 최저", minVal, minSub, school.최저학력기준 === true ? "is-warn" : "")}
+      ${summaryCardHTML("논술·면접", examVal, examSub)}
+      ${summaryCardHTML("다음 일정", nextVal, nextSub, next ? "is-next" : "")}
+      ${summaryCardHTML("올해 핵심 변경", esc(firstClause(school.변경사항, 40) || "확인된 변경 없음"), "", "is-text")}
+    </div>`;
+}
+
+// 목차 칩: 누르면 해당 섹션으로, 스크롤하면 지금 보는 섹션 표시
+function bindDetailNav(item) {
+  if (item.dataset.navBound) return;
+  item.dataset.navBound = "1";
+  const chips = [...item.querySelectorAll(".detail-nav-chip")];
+  chips.forEach((chip) =>
+    chip.addEventListener("click", (e) => {
+      e.preventDefault();
+      const target = document.getElementById(chip.dataset.secLink);
+      if (!target) return;
+      // 접힌 학과·출처는 펼쳐서 보여준다
+      const fold = target.nextElementSibling;
+      if (fold && fold.matches("details.detail-fold")) fold.open = true;
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+    })
+  );
+  const titles = chips.map((c) => document.getElementById(c.dataset.secLink)).filter(Boolean);
+  const nav = item.querySelector(".detail-nav");
+  item._updateDetailNav = () => {
+    if (!item.classList.contains("open") || item.hidden) return;
+    // 목차 바로 아래 선을 지나간 마지막 제목 = 지금 보는 섹션
+    const line = (nav ? nav.getBoundingClientRect().bottom : 120) + 24;
+    let current = titles[0];
+    titles.forEach((t) => {
+      if (t.getBoundingClientRect().top <= line) current = t;
+    });
+    chips.forEach((c) => {
+      const on = current && c.dataset.secLink === current.id;
+      if (c.classList.contains("active") === on) return;
+      c.classList.toggle("active", on);
+      if (on) {
+        c.setAttribute("aria-current", "true");
+        // 칩이 가로로 넘칠 때 현재 칩이 보이게
+        nav?.scrollTo({ left: c.offsetLeft - 16, behavior: "smooth" });
+      } else c.removeAttribute("aria-current");
+    });
+  };
+  item._updateDetailNav();
+}
+
+let detailNavTicking = false;
+window.addEventListener(
+  "scroll",
+  () => {
+    if (detailNavTicking) return;
+    detailNavTicking = true;
+    requestAnimationFrame(() => {
+      detailNavTicking = false;
+      document.querySelectorAll("#schoolAccordionList .accordion-item.open").forEach((it) => it._updateDetailNav?.());
+    });
+  },
+  { passive: true }
+);
+
 function mdSlot(index, fallbackHTML) {
   return `<div class="md-slot md-content" data-sec="${index}">${fallbackHTML}</div>`;
 }
@@ -100,6 +236,8 @@ function schoolAccordionItemHTML(school) {
       </div>`
     : `<p class="text-small" style="margin:10px 0 0;">학과별 등급컷·선호도: 자료 준비 중(추천학교·경쟁률 분석에는 아직 표시되지 않아요)</p>`;
   const 비율 = school.수시비율 != null ? `${school.수시비율} : ${school.정시비율}(예시)` : "확인 필요";
+  const sid = (key) => `${school.id}-sec-${key}`;
+  const secTitle = (key, text) => `<h3 class="detail-sec-title" id="${sid(key)}">${text}</h3>`;
 
   return `
     <div class="accordion-item" id="${school.id}" data-region="${esc(school.region)}">
@@ -118,47 +256,55 @@ function schoolAccordionItemHTML(school) {
         <svg class="accordion-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
       </button>
       <div class="accordion-body" id="${school.id}-body">
-        <h3 style="font-size:var(--font-small);margin:0 0 8px;">한눈에 보기</h3>
-        <div class="info-grid">
-          <div><div class="info-label">수시 모집인원</div><div class="info-value">${school.총모집인원 ? school.총모집인원.toLocaleString() + "명" : "확인 필요"}</div></div>
-          <div><div class="info-label">2027 수시 경쟁률</div><div class="info-value">${rateText(school)}</div></div>
-          <div><div class="info-label">논술전형</div><div class="info-value">${yesNoText(school.논술)}</div></div>
-          <div><div class="info-label">수능 최저학력기준</div><div class="info-value">${yesNoText(school.최저학력기준)}</div></div>
-        </div>
-        ${mdSlot(0, "")}
+        <nav class="detail-nav" aria-label="${esc(school.name)} 상세 목차">
+          ${DETAIL_SECTIONS.map(([key, label]) => `<a class="detail-nav-chip" href="#${sid(key)}" data-sec-link="${sid(key)}">${label}</a>`).join("")}
+        </nav>
 
-        ${sectionTitle("전형별 모집인원·전형방법")}
+        <h3 class="detail-sec-title is-first" id="${sid("summary")}">한눈에 보기</h3>
+        ${summaryCardsHTML(school)}
+        ${school.특이사항 ? `<p class="detail-callout"><b>꼭 알아두세요</b> ${esc(school.특이사항)}</p>` : ""}
+        <details class="detail-more">
+          <summary>요약 자세히 보기</summary>
+          ${mdSlot(0, `<p class="text-small md-loading">불러오는 중이에요…</p>`)}
+        </details>
+
+        ${secTitle("susi", "전형별 모집인원·전형방법")}
         ${mdSlot(1, listOrEmpty(school.주요전형, "확인 필요"))}
 
-        ${sectionTitle("학과(모집단위) 정보")}
-        <div class="dept-slot"><p class="text-small md-loading">학과 정보를 불러오는 중이에요…</p></div>
-
-        ${sectionTitle("수능 최저학력기준")}
+        ${secTitle("min", "수능 최저학력기준")}
         ${mdSlot(2, `<p class="text-small" style="margin:0;">${esc(school.최저요약 || "확인 필요")}</p>
         <p class="text-small" style="margin:6px 0 0;"><b>논술전형</b> · ${school.논술 ? esc(school.논술최저 || "확인 필요") : "논술전형 없음"}</p>`)}
 
-        ${sectionTitle("주요 일정")}
+        ${secTitle("sched", "주요 일정")}
         ${scheduleTableHTML(school)}
-        <div class="md-sub-title">세부 일정(모집요강)</div>
-        ${mdSlot(3, `<p class="text-small md-loading">세부 일정을 불러오는 중이에요…</p>`)}
+        <details class="detail-more">
+          <summary>세부 일정(모집요강) 펼치기</summary>
+          ${mdSlot(3, `<p class="text-small md-loading">세부 일정을 불러오는 중이에요…</p>`)}
+        </details>
 
-        ${sectionTitle("전년 대비 변경사항")}
+        ${secTitle("change", "전년 대비 변경사항")}
         ${mdSlot(4, `<p class="text-small" style="margin:0;">${esc(school.변경사항 || "확인된 변경사항 없음")}</p>`)}
 
-        ${sectionTitle("추가 자료")}
-        <p class="text-small" style="margin:0;"><b>꼭 알아두세요</b> · ${esc(school.특이사항 || "-")}</p>
+        ${secTitle("extra", "추가 자료")}
         ${mdSlot(5, "")}
         <p class="text-small" style="margin:12px 0 0;"><b>수시 : 정시 비율</b> · ${비율}</p>
         ${deptTable}
 
-        ${sectionTitle("출처")}
+        ${secTitle("dept", "학과(모집단위) 정보")}
+        <details class="detail-fold dept-fold">
+          <summary><span class="dept-fold-summary">학과 정보를 불러오는 중이에요…</span><span class="detail-fold-hint">펼치기</span></summary>
+          <div class="dept-slot"><p class="text-small md-loading">학과 정보를 불러오는 중이에요…</p></div>
+        </details>
+
+        ${secTitle("source", "출처")}
         <p class="text-small" style="margin:0 0 6px;">
           기준일 ${esc(school.기준일 || "-")} · ${school.출처 ? `<a href="${esc(school.출처)}" target="_blank" rel="noopener noreferrer">공식 모집요강 보기 ↗</a>` : "출처 확인 필요"}
         </p>
-        <div class="md-slot md-content md-note" data-sec="note"></div>
-        ${mdSlot(6, "")}
-        <details class="text-small" style="margin-top:8px;">
-          <summary style="cursor:pointer;font-weight:700;">확인이 더 필요한 내용 (${(school.확인필요 || []).length})</summary>
+        <details class="detail-fold">
+          <summary><span>원문 출처와 확인이 더 필요한 내용 (${(school.확인필요 || []).length})</span><span class="detail-fold-hint">펼치기</span></summary>
+          <div class="md-slot md-content md-note" data-sec="note"></div>
+          ${mdSlot(6, "")}
+          <div class="md-sub-title">확인이 더 필요한 내용</div>
           ${listOrEmpty(school.확인필요, "없음")}
         </details>
       </div>
@@ -288,17 +434,36 @@ function fillSchoolDepts(item) {
   loadSchoolDepts(item.id)
     .then((data) => {
       slot.innerHTML = deptSectionHTML({ ...data, schoolId: item.id });
+      updateDeptFoldSummary(item, data);
       paintDeptCuts(slot);
       bindDeptFilter(slot);
       highlightDeptMatches(item);
     })
     .catch(() => {
       slot.innerHTML = `<p class="text-small" style="margin:0;">학과(모집단위) 정보는 준비 중이에요. 대학 입학처 모집요강을 확인해 주세요.</p>`;
+      const sum = item.querySelector(".dept-fold-summary");
+      if (sum) sum.textContent = "학과 정보 준비 중";
       delete slot.dataset.loaded;
     });
 }
 
+// 접힌 학과 영역 제목: "학과 116개 · 인문 40 · 자연 60 … · 예상컷 2.9~4.0"
+function updateDeptFoldSummary(item, data) {
+  const sum = item.querySelector(".dept-fold-summary");
+  if (!sum) return;
+  const all = (data.colleges || []).flatMap((c) => c.depts || []);
+  if (!all.length) {
+    sum.textContent = "학과 목록 확인 필요";
+    return;
+  }
+  const counts = DEPT_TRACKS.map((t) => [t, all.filter((d) => d.track === t).length]).filter(([, n]) => n);
+  const cuts = all.map((d) => estimateDeptCut(item.id, d.name, DEPT_TRACK_CODE[d.track])).filter(Boolean).map((e) => e.cut);
+  const range = cuts.length ? ` · 예상컷 ${Math.min(...cuts).toFixed(1)}~${Math.max(...cuts).toFixed(1)}` : "";
+  sum.innerHTML = `<b>학과 ${all.length}개</b> <span class="text-muted">· ${counts.map(([t, n]) => `${t} ${n}`).join(" · ")}${range}</span>`;
+}
+
 function fillSchoolDetail(item) {
+  if (item) bindDetailNav(item);
   fillSchoolDepts(item);
   if (!item || item.dataset.detailLoaded) return;
   item.dataset.detailLoaded = "1";
@@ -308,6 +473,10 @@ function fillSchoolDetail(item) {
         const key = slot.dataset.sec;
         const html = key === "note" ? detail.note : (detail.sections[Number(key)] || [])[1];
         if (html) slot.innerHTML = html;
+      });
+      // 원문이 없는 "자세히 보기"는 빈 칸을 남기지 않도록 숨긴다
+      item.querySelectorAll("details.detail-more").forEach((d) => {
+        if (d.querySelector(".md-loading")) d.hidden = true;
       });
       // 모바일에서 표를 카드형으로 보여주기 위해 각 칸에 열 제목(data-label)을 붙임
       item.querySelectorAll(".md-table table").forEach((table) => {
@@ -412,6 +581,9 @@ function showDeptSearchStatus(text) {
 function highlightDeptMatches(item) {
   const q = normalizeDeptQuery(notesDeptQuery);
   item.querySelectorAll(".dept-item").forEach((li) => li.classList.toggle("is-match", !!q && normalizeDeptQuery(li.dataset.name).includes(q)));
+  // 학과 검색 중이면 접힌 학과 목록을 펼쳐 일치하는 학과가 바로 보이게
+  const fold = item.querySelector(".dept-fold");
+  if (fold && q && item.querySelector(".dept-item.is-match")) fold.open = true;
 }
 
 // 지역 필터 + 학과 검색을 함께 적용(상세보기 중에는 건너뜀)

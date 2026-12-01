@@ -601,6 +601,7 @@ tbody tr:last-child td { border-bottom: none; }
   border-radius: var(--radius);
   margin-bottom: 12px;
   overflow: hidden;
+  overflow: clip; /* clip은 스크롤 컨테이너를 만들지 않아 상세 목차(sticky)가 동작한다 */
 }
 .accordion-header {
   display: flex;
@@ -920,3 +921,97 @@ tbody tr:last-child td { border-bottom: none; }
 .dept-cut.tier-down { background: var(--color-blue-bg); color: var(--color-blue); }
 .dept-cut.tier-none { background: var(--color-surface-strong); color: var(--color-muted); }
 .dept-cut-legend { margin: 0 0 8px; line-height: 1.8; }
+
+/* ---------- 학교 상세: 목차 칩·요약 카드·접기 ---------- */
+.detail-nav {
+  position: sticky;
+  top: var(--header-h);
+  z-index: 20;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 -16px 4px;
+  padding: 10px 16px;
+  background: #fff;
+  border-bottom: 1px solid var(--color-border);
+}
+.detail-nav::-webkit-scrollbar { display: none; }
+.detail-mode .detail-nav { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
+.detail-nav-chip {
+  flex-shrink: 0;
+  font-size: var(--font-small);
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  background: #fff;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.detail-nav-chip:hover { background: var(--color-surface); color: var(--color-text); }
+.detail-nav-chip.active { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+.detail-nav-chip:focus-visible { outline: 2px solid var(--color-blue); outline-offset: 2px; }
+
+.detail-sec-title {
+  font-size: var(--font-body);
+  margin: 28px 0 10px;
+  padding-top: 18px;
+  border-top: 1px solid var(--color-border);
+  scroll-margin-top: calc(var(--header-h) + 64px);
+}
+.detail-sec-title.is-first { margin-top: 14px; padding-top: 0; border-top: 0; }
+
+.sum-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.sum-card { background: var(--color-surface); border-radius: var(--radius-sm); padding: 12px 14px; min-width: 0; }
+.sum-label { font-size: var(--font-tiny); font-weight: 700; color: var(--color-muted); }
+.sum-value { font-size: var(--font-h3); font-weight: 800; margin-top: 4px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.sum-card.is-text .sum-value { font-size: var(--font-small); font-weight: 700; line-height: 1.5; }
+.sum-sub { font-size: var(--font-tiny); color: var(--color-text-secondary); margin-top: 4px; line-height: 1.5; }
+.sum-card.is-warn { background: var(--color-warning-bg); }
+.sum-card.is-warn .sum-value { color: #8a5b00; }
+.sum-card.is-next { background: var(--color-blue-bg); }
+.sum-card.is-next .sum-value { color: var(--color-blue); }
+
+.detail-callout {
+  margin: 10px 0 0;
+  padding: 10px 14px;
+  border-left: 3px solid var(--color-critical);
+  background: var(--color-critical-bg);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-size: var(--font-small);
+  line-height: 1.6;
+}
+.detail-callout b { color: var(--color-critical); margin-right: 6px; }
+
+.detail-more { margin-top: 10px; }
+.detail-more > summary { cursor: pointer; font-size: var(--font-small); font-weight: 700; color: var(--color-text-secondary); padding: 4px 0; }
+.detail-more > summary:hover { color: var(--color-text); }
+.detail-more[open] > summary { margin-bottom: 8px; }
+
+.detail-fold { border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
+.detail-fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  cursor: pointer;
+  font-size: var(--font-small);
+  list-style: none;
+}
+.detail-fold > summary::-webkit-details-marker { display: none; }
+.detail-fold > summary:hover { background: var(--color-surface); }
+.detail-fold-hint { flex-shrink: 0; font-size: var(--font-tiny); font-weight: 700; color: var(--color-blue); }
+.detail-fold-hint::after { content: " ▾"; }
+.detail-fold[open] .detail-fold-hint { font-size: 0; }
+.detail-fold[open] .detail-fold-hint::after { content: "접기 ▴"; font-size: var(--font-tiny); }
+.detail-fold[open] > summary { border-bottom: 1px solid var(--color-border); }
+.detail-fold > :not(summary) { margin: 12px 14px; }
+.detail-fold > summary:focus-visible, .detail-more > summary:focus-visible { outline: 2px solid var(--color-blue); outline-offset: 2px; }
+
+@media (max-width: 720px) {
+  .sum-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sum-value { font-size: var(--font-body); }
+}
