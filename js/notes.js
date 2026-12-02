@@ -263,9 +263,17 @@ function schoolAccordionItemHTML(school) {
         <h3 class="detail-sec-title is-first" id="${sid("summary")}">한눈에 보기</h3>
         ${summaryCardsHTML(school)}
         ${school.특이사항 ? `<p class="detail-callout"><b>꼭 알아두세요</b> ${esc(school.특이사항)}</p>` : ""}
+        <details class="check-box" hidden>
+          <summary><span>⚠ 확인할 것 <b class="check-count">0</b>개</span><span class="check-box-hint">지원 전 입학처 공식 자료로 확인하세요 · 항목을 누르면 원래 위치로 이동</span></summary>
+          <div class="check-body"></div>
+        </details>
         <details class="detail-more">
           <summary>요약 자세히 보기</summary>
           ${mdSlot(0, `<p class="text-small md-loading">불러오는 중이에요…</p>`)}
+        </details>
+        <details class="detail-more" hidden>
+          <summary>경쟁률 자세히 보기 (전형별)</summary>
+          <div class="md-content rate-more-slot"></div>
         </details>
 
         ${secTitle("susi", "전형별 모집인원·전형방법")}
@@ -301,11 +309,9 @@ function schoolAccordionItemHTML(school) {
           기준일 ${esc(school.기준일 || "-")} · ${school.출처 ? `<a href="${esc(school.출처)}" target="_blank" rel="noopener noreferrer">공식 모집요강 보기 ↗</a>` : "출처 확인 필요"}
         </p>
         <details class="detail-fold">
-          <summary><span>원문 출처와 확인이 더 필요한 내용 (${(school.확인필요 || []).length})</span><span class="detail-fold-hint">펼치기</span></summary>
+          <summary><span>원문 출처와 자료 메모</span><span class="detail-fold-hint">펼치기</span></summary>
           <div class="md-slot md-content md-note" data-sec="note"></div>
           ${mdSlot(6, "")}
-          <div class="md-sub-title">확인이 더 필요한 내용</div>
-          ${listOrEmpty(school.확인필요, "없음")}
         </details>
       </div>
     </div>`;
@@ -485,6 +491,8 @@ function fillSchoolDetail(item) {
           [...tr.children].forEach((td, i) => td.setAttribute("data-label", heads[i] || ""));
         });
       });
+      // ④⑤⑥ 표 메모 각주·확인할 것 모으기·경쟁률 한곳으로 (detailtidy.js)
+      tidySchoolDetail(item, getSchoolById(item.id) || {});
     })
     .catch(() => {
       item.querySelectorAll(".md-loading").forEach((el) => (el.textContent = "세부 내용을 불러오지 못했어요. 새로고침 후 다시 열어 주세요."));

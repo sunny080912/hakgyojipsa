@@ -1015,3 +1015,39 @@ tbody tr:last-child td { border-bottom: none; }
   .sum-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sum-value { font-size: var(--font-body); }
 }
+
+/* ---------- 학교 상세: 확인 필요 배지·표 각주·확인할 것 상자 ---------- */
+.chk-badge {
+  display: inline-block;
+  font-size: var(--font-tiny);
+  font-weight: 700;
+  line-height: 1.5;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--color-warning-bg);
+  color: #8a5b00;
+  white-space: nowrap;
+  vertical-align: 1px;
+}
+.fn-ref { font-size: 10px; font-weight: 800; color: var(--color-blue); margin-left: 2px; }
+.tbl-notes { list-style: none; margin: -2px 0 12px; padding: 8px 12px; background: var(--color-surface); border-radius: var(--radius-sm); display: flex; flex-direction: column; gap: 4px; }
+.tbl-notes li { display: flex; gap: 8px; font-size: var(--font-tiny); line-height: 1.6; color: var(--color-text-secondary); }
+.tbl-notes .fn-no { flex-shrink: 0; min-width: 16px; font-weight: 800; color: var(--color-blue); }
+
+.check-box { margin-top: 10px; border: 1px solid #f0d9a8; background: var(--color-warning-bg); border-radius: var(--radius-sm); }
+.check-box > summary {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;
+  padding: 10px 14px; cursor: pointer; list-style: none; font-size: var(--font-small); font-weight: 700; color: #8a5b00;
+}
+.check-box > summary::-webkit-details-marker { display: none; }
+.check-box > summary::after { content: "펼치기 ▾"; margin-left: auto; font-size: var(--font-tiny); color: #8a5b00; }
+.check-box[open] > summary::after { content: "접기 ▴"; }
+.check-box > summary:focus-visible { outline: 2px solid var(--color-blue); outline-offset: 2px; }
+.check-box-hint { font-size: var(--font-tiny); font-weight: 600; color: #8a6a2a; }
+.check-body { padding: 0 14px 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 18px; }
+.check-group-title { font-size: var(--font-tiny); font-weight: 800; color: #8a5b00; margin-bottom: 4px; }
+.check-group ul { margin: 0; padding-left: 16px; list-style: disc; font-size: var(--font-tiny); line-height: 1.6; }
+.check-group a { color: var(--color-text); text-decoration: none; }
+.check-group a:hover { text-decoration: underline; }
+@keyframes chk-flash { from { background: #ffe28a; } to { background: transparent; } }
+.chk-flash { animation: chk-flash 1.8s ease-out; border-radius: 4px; }
