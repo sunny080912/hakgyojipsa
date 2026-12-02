@@ -1,5 +1,5 @@
 /* ============================================================
-   대입 내비게이터 - 공통 스타일시트
+   학교집사 - 공통 스타일시트
    흰 배경 + 블랙 포인트 컬러 / 가독성 최우선 디자인
    ============================================================ */
 
@@ -131,18 +131,17 @@ h3.card-title {
   padding: 3px 9px;
   white-space: nowrap;
 }
+/* 학교집사 심볼(학사모 집사, Figma 시안 B) */
 .brand-mark {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: var(--color-primary);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 16px;
-  font-weight: 700;
+  width: 34px;
+  height: 34px;
+  display: block;
   flex-shrink: 0;
+}
+.brand-text {
+  color: #22306b;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
 .nav-menu {
   display: flex;
@@ -683,7 +682,11 @@ tbody tr:last-child td { border-bottom: none; }
 @media (max-width: 480px) {
   .page-wrap { padding: 18px 14px 48px; }
   :root { --header-h: 56px; }
-  .brand span.brand-text { display: none; }
+  /* 이름이 짧아져(학교집사) 휴대폰에서도 로고 글자를 보여 주고, 아주 좁은 화면에서만 학년도 표시를 숨긴다 */
+  .brand-mark { width: 30px; height: 30px; }
+}
+@media (max-width: 360px) {
+  .brand-year-tag { display: none; }
 }
 
 

@@ -669,7 +669,7 @@ function applySchoolFocus(schoolId) {
     bar.hidden = false;
     document.getElementById("showAllSchoolsBtn").addEventListener("click", () => clearSchoolFocus(true));
   }
-  document.title = `대입 내비게이터 | ${getSchoolById(schoolId)?.name || "학교정보"}`;
+  document.title = `학교집사 | ${getSchoolById(schoolId)?.name || "학교정보"}`;
   // 브라우저의 #앵커 자동 이동이 끝난 뒤 맨 위(상세보기 상단)로 이동
   requestAnimationFrame(() => setTimeout(() => window.scrollTo(0, 0), 30));
 }
@@ -679,7 +679,7 @@ function clearSchoolFocus(updateUrl) {
   const regionWrap = document.getElementById("regionFilter");
   const wasDetail = document.body.classList.contains("detail-mode");
   document.body.classList.remove("detail-mode");
-  document.title = "대입 내비게이터 | 학교정보 · 주의사항";
+  document.title = "학교집사 | 학교정보 · 주의사항";
   if (bar) bar.hidden = true;
   if (regionWrap) regionWrap.hidden = false;
   applyListFilters();
