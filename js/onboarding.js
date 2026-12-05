@@ -50,7 +50,7 @@ function onboardingHTML(filter) {
 
         <section class="ob-slide" aria-roledescription="slide" aria-label="2 / 3">
           <p class="ob-eyebrow">세 가지 원칙</p>
-          <h2 class="ob-title">학교는 달라도,<br>정보는 한 형식으로</h2>
+          <h2 class="ob-title">학교는 달라도,<br>정보는 같은 형식으로</h2>
           <ul class="ob-list">
             <li><i class="ob-ic ob-ic-blue">1</i><span><b>같은 형식</b><small>어느 학교든 일정·수능 최저·전형을 같은 자리에서 봐요</small></span></li>
             <li><i class="ob-ic ob-ic-gold">2</i><span><b>원문이 최종 근거</b><small>모든 항목에 공식 모집요강 링크를 함께 달았어요</small></span></li>
